@@ -1,0 +1,118 @@
+---
+title: Schemas
+description: Rename, skip, flatten and convert fields.
+icon: braces
+---
+
+A type works without any schema. To change how it maps, declare `zerial_schema` in it:
+
+```zig
+const Paging = struct { page_size: u32 = 20, page: u32 = 1 };
+
+const Search = struct {
+    query_text: []const u8,
+    paging: Paging = .{},
+    language: ?[]const u8 = null,
+    cached_at: i64 = 0,
+
+    pub const zerial_schema = .{
+        .rename_all = .camel_case,
+        .fields = .{
+            .query_text = .{ .rename = "q", .aliases = .{"query"} },
+            .paging = .{ .flatten = true },
+            .language = .{ .omit_null = true },
+            .cached_at = .{ .skip = true },
+        },
+    };
+};
+```
+
+```zig
+const text = try zerial.toOwnedSlice(zerial.json, gpa, Search{ .query_text = "zig" }, .{});
+defer gpa.free(text);
+try std.testing.expectEqualStrings("{\"q\":\"zig\",\"page_size\":20,\"page\":1}", text);
+```
+
+`Paging` keeps its own names, because `rename_all` applies to the type that declares it.
+
+## Type options
+
+| Option | What it does |
+| --- | --- |
+| `rename_all` | `.camel_case`, `.pascal_case`, `.kebab_case` or `.screaming_snake_case` for all field, enum or variant names |
+| `unknown_fields` | `.ignore` or `.reject`. Overrides the read option |
+| `tag` | How a union names its variant. See [Unions](/unions) |
+| `validate` | A rule for the whole value. See [Validation](/validation) |
+| `with` | A codec for the type |
+| `fields` | Options for single fields |
+
+## Field options
+
+| Option | What it does |
+| --- | --- |
+| `rename` | The name in the document |
+| `aliases` | Other names accepted when reading |
+| `skip` | Never read or written. Needs a default value |
+| `flatten` | Puts the fields of a nested struct into this one |
+| `omit_null` | Leaves the field out when it is null |
+| `bytes` | Treats the field as bytes: `.base64`, `.hex` or `.native` |
+| `with` | A codec for this field |
+
+The [constraints](/validation) go in the same place. An option that does not exist is a compile error.
+
+## Text and bytes
+
+`[]const u8`, `[N]u8` and `zerial.Bounded(u8, N)` are text and must be valid UTF-8. For raw bytes, set `bytes`:
+
+```zig
+const Upload = struct {
+    data: []const u8,
+    pub const zerial_schema = .{ .fields = .{ .data = .{ .bytes = .base64 } } };
+};
+```
+
+MessagePack and CBOR store the bytes as they are. The other formats use the encoding you chose.
+
+<Warning>
+  A list of small numbers is not `[]const u8`, which is always text or bytes. Use `[]const u16`, for example.
+</Warning>
+
+## Maps
+
+`zerial.Map(V)` keeps entries in input order and works without an allocator. `std.array_hash_map.String(V)` and `std.StringHashMapUnmanaged(V)` work on the allocating path. Keys are always text.
+
+## Codecs
+
+A codec converts between your type and one zerial already knows, so it works in every format:
+
+```zig
+const Color = struct {
+    r: u8,
+    g: u8,
+    b: u8,
+
+    pub const zerial_schema = .{ .with = struct {
+        pub const Repr = zerial.Bounded(u8, 6);
+
+        pub fn read(text: Repr) !Color {
+            var rgb: [3]u8 = undefined;
+            if (text.len != 6) return error.ExpectedSixDigits;
+            _ = try std.fmt.hexToBytes(&rgb, text.slice());
+            return .{ .r = rgb[0], .g = rgb[1], .b = rgb[2] };
+        }
+
+        pub fn write(c: Color) Repr {
+            const digits = std.fmt.bytesToHex([3]u8{ c.r, c.g, c.b }, .lower);
+            return Repr.from(&digits) catch unreachable;
+        }
+    } };
+};
+```
+
+```zig
+const color = try zerial.fromSlice(zerial.json, Color, gpa, "\"ff8800\"", .{});
+defer color.deinit();
+try std.testing.expectEqual(0x88, color.value.g);
+```
+
+When `read` fails, the error name becomes the message of a validation issue.

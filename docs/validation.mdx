@@ -1,0 +1,78 @@
+---
+title: Validation
+description: Constraints that run while reading, or on a value you built yourself.
+icon: shield-check
+---
+
+```zig
+const Account = struct {
+    email: []const u8,
+    age: u8,
+    roles: []const []const u8 = &.{},
+    starts: u32 = 0,
+    ends: u32 = 10,
+
+    pub const zerial_schema = .{
+        .validate = inOrder,
+        .fields = .{
+            .email = .{ .format = .email },
+            .age = .{ .min = 18, .max = 130 },
+            .roles = .{ .max_len = 5, .items = .{ .one_of = .{ "admin", "editor" } } },
+        },
+    };
+
+    fn inOrder(a: Account) ?[]const u8 {
+        return if (a.starts > a.ends) "starts must not be after ends" else null;
+    }
+};
+```
+
+| Constraint | Applies to |
+| --- | --- |
+| `min`, `max` | Numbers |
+| `min_len`, `max_len` | Text, in characters. Bytes, lists and maps, in elements |
+| `one_of` | Numbers, text and enums |
+| `format` | Text: `.email`, `.uuid`, `.uri`, `.hostname`, `.ipv4`, `.date`, `.date_time` |
+| `items` | Constraints for each element of a list or map |
+| `check` | Any field: `fn (T) ?[]const u8`, returning a message when the value is wrong |
+
+On an optional field, constraints apply when the value is not null. `validate` on the type sees the whole value after its fields passed.
+
+## See what went wrong
+
+Errors are plain Zig errors. For details, pass a `Diagnostics` with room for as many issues as you want to keep:
+
+```zig
+var issues: [8]zerial.Issue = undefined;
+var diagnostics: zerial.Diagnostics = .init(&issues);
+
+const result = zerial.fromSlice(zerial.json, Account, gpa,
+    \\{ "email": "nope", "age": 7, "roles": ["admin", "owner"] }
+, .{ .diagnostics = &diagnostics, .collect_all = true });
+
+try std.testing.expectError(error.ValidationFailed, result);
+for (diagnostics.issues()) |issue| std.debug.print("{f}\n", .{issue});
+```
+
+```text
+email: must be a valid email (offset 11)
+age: must be at least 18 (offset 26)
+roles[1]: must be one of the allowed values (offset 48)
+```
+
+Without `collect_all`, reading stops at the first problem. `diagnostics.total` counts issues that did not fit as well. Syntax errors always stop.
+
+An issue has `path()`, `message`, `offset` and `err`. Paths longer than 128 bytes are cut off and marked with `path_truncated`.
+
+## Check a value from code
+
+```zig
+const account: Account = .{ .email = "ada@example.com", .age = 36 };
+try zerial.validate(account, null);
+```
+
+`validate` always reports every problem. To read without checking, set `.validate = false` in the read options.
+
+<Note>
+  Default values are not checked while reading. `zerial.validate` does check them.
+</Note>

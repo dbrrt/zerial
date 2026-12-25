@@ -1,0 +1,67 @@
+---
+title: API
+description: Functions, options and errors.
+icon: book
+---
+
+`F` is a format: `zerial.json`, `msgpack`, `cbor`, `zon`, `csv` or `yaml`.
+
+## Read
+
+| Function | Returns |
+| --- | --- |
+| `fromSlice(F, T, gpa, input, options)` | `Owned(T)`. Text is copied unless `borrow_input` is set |
+| `fromReader(F, T, gpa, reader, options)` | `Owned(T)` |
+| `fromSliceFixed(F, T, input, storage, options)` | `T`, without a heap |
+| `fromReaderFixed(F, T, reader, storage, options)` | `T`, without a heap |
+
+`Owned(T)` has `value` and `deinit()`.
+
+### ReadOptions
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `diagnostics` | `null` | Receives [issues](/validation#see-what-went-wrong) |
+| `collect_all` | `false` | Continue after problems and report them all |
+| `unknown_fields` | `.ignore` | Or `.reject` |
+| `duplicate_keys` | `.reject` | Or `.use_last` |
+| `validate` | `true` | Check constraints |
+| `borrow_input` | `false` | Let text refer to the input, which must then outlive the result |
+| `limits` | | See [Untrusted input](/untrusted-input) |
+| `csv` | | See [CSV](/formats/csv#options) |
+
+## Write
+
+| Function | Returns |
+| --- | --- |
+| `write(F, value, writer, options)` | Nothing. Never allocates and does not flush |
+| `toOwnedSlice(F, gpa, value, options)` | `[]u8`, owned by you |
+
+`WriteOptions` has `pretty` for JSON and ZON, `max_depth`, and `csv`.
+
+## Validate
+
+`validate(value, diagnostics)` checks a value and everything in it. Pass `null` when you only need the error.
+
+## Errors
+
+| Error | Meaning |
+| --- | --- |
+| `SyntaxError`, `UnexpectedEnd`, `TrailingData`, `InvalidUtf8` | The input is malformed |
+| `UnsupportedFeature` | Valid input that zerial cannot read |
+| `TypeMismatch`, `OutOfRange`, `LengthMismatch`, `CapacityExceeded` | A value does not fit its type |
+| `MissingField`, `UnknownField`, `DuplicateField`, `UnknownVariant` | A name is missing or not expected |
+| `ValidationFailed` | A constraint, rule or codec rejected the value |
+| `DepthExceeded`, `LimitExceeded` | A limit was reached |
+| `OutOfMemory` or `StorageTooSmall` | Allocating path, or fixed path |
+
+Writing returns `WriteFailed`, `UnsupportedValue`, `InvalidUtf8` or `DepthExceeded`.
+
+## Containers
+
+- `Bounded(T, N)`: up to `N` elements inline. `from`, `append`, `slice`.
+- `Map(V)`: text keys in input order. `entries`, `get`.
+
+## Bring your own parser
+
+`fromTape(T, gpa, items, options)` reads a type from a list of `zerial.tape.Item`. The Pkl module is built on it. Containers must be balanced with `.end` items.

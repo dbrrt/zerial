@@ -1,0 +1,49 @@
+---
+title: Zero allocation
+description: Read into storage you provide, without an allocator.
+icon: memory-stick
+---
+
+`fromSliceFixed` and `fromReaderFixed` take a buffer where the other functions take an allocator. They never use a heap. `write` never allocates either.
+
+```zig
+const Reading = struct {
+    sensor: []const u8,
+    samples: zerial.Bounded(i16, 8) = .{},
+};
+```
+
+```zig
+const input = "{\"sensor\":\"hall\",\"samples\":[21,22,20]}";
+const reading = try zerial.fromSliceFixed(zerial.json, Reading, input, &.{}, .{});
+try std.testing.expectEqualStrings("hall", reading.sensor);
+try std.testing.expectEqual(3, reading.samples.len);
+```
+
+The storage is empty here because nothing needs it: `sensor` refers to the input, and `Bounded` holds its elements inline.
+
+## What uses storage
+
+| Data | Storage |
+| --- | --- |
+| Text without escapes | None. It refers to the input |
+| Text with escapes | Its decoded length |
+| `zerial.Bounded(T, N)` and arrays | None. The value holds them |
+| Slices | Their elements, plus padding for alignment |
+| `zerial.Map(V)` | Its entries, and an index while checking for duplicate keys |
+| `*const T` | One `T` |
+| YAML | An index of the whole document. It takes 40 bytes for each key and value, and 80 for each list or map |
+| `fromReaderFixed` | The document itself, in addition to the above |
+
+The result is valid as long as both the input and the storage are.
+
+## Errors
+
+- `StorageTooSmall`: the buffer is too small for this input.
+- `CapacityExceeded`: a `Bounded` value received too many elements.
+
+Nothing is ever cut off to make it fit.
+
+## Limits of this path
+
+Hash maps need an allocator, so they are a compile error here. YAML aliases are rejected with `UnsupportedFeature`. Pkl always allocates.

@@ -1,0 +1,57 @@
+---
+title: Zerial
+sidebarTitle: Home
+description: Zerial reads, writes and validates plain Zig types in JSON, MessagePack, CBOR, ZON, CSV, YAML and Pkl.
+icon: house
+mode: wide
+---
+
+# One schema, every format
+
+Zerial reads, writes and validates plain Zig types in JSON, MessagePack, CBOR, ZON, CSV, YAML and Pkl. Declare a type once. Pick the format where you call it.
+
+```zig
+const User = struct {
+    name: []const u8,
+    age: u8,
+
+    pub const zerial_schema = .{ .fields = .{
+        .name = .{ .min_len = 1 },
+        .age = .{ .min = 18 },
+    } };
+};
+```
+
+```zig
+const user = try zerial.fromSlice(zerial.json, User, gpa, "{\"name\":\"Ada\",\"age\":36}", .{});
+defer user.deinit();
+
+const packed_bytes = try zerial.toOwnedSlice(zerial.msgpack, gpa, user.value, .{});
+defer gpa.free(packed_bytes);
+```
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Add zerial to a project and read your first document.
+  </Card>
+  <Card title="Validation" icon="shield-check" href="/validation">
+    Constraints that report the path, the rule and the position.
+  </Card>
+  <Card title="No allocator needed" icon="memory-stick" href="/zero-allocation">
+    The same types, read into storage you provide.
+  </Card>
+  <Card title="How it compares" icon="scale" href="/comparison">
+    Next to serde, pydantic, msgspec, Go and Zod, with benchmarks.
+  </Card>
+</Columns>
+
+## What you get
+
+- **Plain types.** Structs, enums, tagged unions, optionals, slices and maps. No code generation and no runtime registry.
+- **Mistakes caught by the compiler.** A misspelled option, or a nested struct in a CSV record, is a build error that names the field.
+- **Limits from the start.** Nesting depth, allocation and lookahead are bounded by default.
+- **No dependencies.** Only the Zig standard library. Pkl is a separate, optional module.
+
+<Note>
+  Zerial is at version 0.1.0 and needs Zig 0.16.0. The API can still change.
+</Note>

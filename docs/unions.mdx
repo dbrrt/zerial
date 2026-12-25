@@ -1,0 +1,54 @@
+---
+title: Unions
+description: Four ways to write a tagged union.
+icon: split
+---
+
+`tag` in the schema of a `union(enum)` decides how the document names the variant.
+
+| `tag` | Document for `.circle` |
+| --- | --- |
+| `.external` (default) | `{"circle": {"r": 1.0}}` |
+| `.{ .internal = "type" }` | `{"type": "circle", "r": 1.0}` |
+| `.{ .adjacent = .{ .tag = "t", .content = "c" } }` | `{"t": "circle", "c": {"r": 1.0}}` |
+| `.untagged` | `{"r": 1.0}` |
+
+```zig
+const Shape = union(enum) {
+    circle: struct { r: f64 },
+    square: struct { side: f64 },
+    empty,
+
+    pub const zerial_schema = .{ .tag = .{ .internal = "type" } };
+};
+```
+
+```zig
+const shape = try zerial.fromSlice(zerial.json, Shape, gpa, "{\"r\":2,\"type\":\"circle\"}", .{});
+defer shape.deinit();
+try std.testing.expectEqual(2, shape.value.circle.r);
+```
+
+The tag may appear anywhere in the record.
+
+- With `.external`, a variant without a payload is written as its name: `"empty"`.
+- With `.internal`, payloads must be structs or `void`.
+- With `.untagged`, variants are tried in declaration order and the first match wins. Put the narrower type first: `int` before `float`.
+
+## Any value
+
+An untagged union can describe data whose shape you don't know:
+
+```zig
+const Any = union(enum) {
+    nil,
+    boolean: bool,
+    int: i64,
+    float: f64,
+    text: []const u8,
+    list: []const Any,
+    object: zerial.Map(Any),
+
+    pub const zerial_schema = .{ .tag = .untagged };
+};
+```

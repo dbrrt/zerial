@@ -1,0 +1,14 @@
+# Spec Kit feature specs (local only; Spec Kit writes to specs/)
+/spec/
+/specs/
+
+# Zig
+.zig-cache/
+zig-out/
+zig-pkg/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Cross-language benchmark builds
+/bench/compare/.build/

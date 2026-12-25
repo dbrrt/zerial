@@ -1,0 +1,60 @@
+---
+title: Pkl
+description: Load Apple Pkl configuration through pkl-zig.
+icon: settings
+---
+
+The `zerial-pkl` module evaluates [Pkl](https://pkl-lang.org) with [pkl-zig](https://github.com/dbrrt/pkl-zig) and reads the result with your schema and constraints. It needs the `pkl` program when it runs.
+
+<Warning>
+  pkl-zig does not compile with Zig 0.16.0 at the commit zerial pins: `src/evaluator.zig`, line 972, declares a `var` that must be `const`. Until that is fixed, build with a corrected copy: `zig build -Dpkl --fork=path/to/pkl-zig`.
+</Warning>
+
+Enable it in `build.zig`. Projects that don't never download pkl-zig.
+
+```text
+const zerial = b.dependency("zerial", .{ .target = target, .optimize = optimize, .pkl = true });
+exe.root_module.addImport("zerial", zerial.module("zerial"));
+exe.root_module.addImport("zerial-pkl", zerial.module("zerial-pkl"));
+```
+
+Then load a module:
+
+```text
+const pkl = @import("zerial-pkl");
+
+const Config = struct {
+    name: []const u8,
+    port: u16,
+    timeout: pkl.Duration,
+};
+
+const config = try pkl.load(Config, gpa, init.io, init.minimal.environ, .{ .path = "config.pkl" }, .{});
+defer config.deinit();
+```
+
+A source is `.path`, `.text` or `.uri`. Set `expression` to evaluate one expression instead of the whole module.
+
+| Pkl | Zig |
+| --- | --- |
+| `Listing`, `List`, `Set`, `Pair`, `IntSeq` | Slice, array or tuple |
+| `Mapping`, `Map` with text keys | `zerial.Map(V)` or a string hash map |
+| Objects and classes | Struct |
+| `Duration`, `DataSize` | `pkl.Duration`, `pkl.DataSize` |
+
+An empty untyped `Dynamic` object reads as an empty record, not as an empty list.
+
+## Errors
+
+- `EvaluatorUnavailable`: `pkl` could not be started. Set `PKL_EXECUTABLE` if it is not on the path.
+- `EvaluationFailed`: Pkl rejected the module. Give `evaluation_log` a writer to receive its message.
+
+## Untrusted modules
+
+A module can read files, environment variables and URLs. Restrict that through `evaluator`:
+
+```text
+.{ .evaluator = .{ .allowed_modules = &.{"file:"}, .allowed_resources = &.{}, .env = &.{} } }
+```
+
+Writing Pkl is not supported.

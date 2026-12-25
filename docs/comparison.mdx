@@ -1,0 +1,59 @@
+---
+title: Comparison
+description: Zerial next to similar frameworks in Rust, Python, Go and TypeScript.
+icon: scale
+---
+
+## Features
+
+| | Zerial | serde | pydantic | msgspec | Go `encoding/json` | Zod |
+| --- | --- | --- | --- | --- | --- | --- |
+| Language | Zig | Rust | Python | Python | Go | TypeScript |
+| Schema comes from | The type | The type, by macro | A model class | The type | The type and tags | A schema value |
+| Formats | JSON, MessagePack, CBOR, ZON, CSV, YAML, Pkl (read) | Many, one crate each | JSON | JSON, MessagePack, YAML, TOML | JSON | None, checks parsed values |
+| Validation | Built in | Other crates | Built in | Built in | Other packages | Built in |
+| Reports every problem | Yes | No | Yes | No, the first | No | Yes |
+| Works without a heap | Yes | Yes, with borrowed or fixed-size types | No | No | No | No |
+| JSON Schema export | No | Other crates | Yes | Yes | Other packages | Yes |
+| Maturity | 0.1 | Mature | Mature | Mature | Standard library | Mature |
+
+If you know one of these, this is where things are:
+
+| Zerial | serde | pydantic |
+| --- | --- | --- |
+| `rename_all` | `rename_all` | `alias_generator` |
+| `.rename`, `.aliases` | `rename`, `alias` | `alias`, `AliasChoices` |
+| `.flatten` | `flatten` | No direct equivalent |
+| `.tag` | `tag`, `content`, `untagged` | `discriminator` |
+| `.with` | `with`, `from`, `into` | `BeforeValidator`, `PlainSerializer` |
+| `.min`, `.max_len`, `.format` | `validator` or `garde` crates | `Field(ge=…, max_length=…)`, `EmailStr` |
+| `.validate` | Same crates | `model_validator` |
+| Default values | `default` | Default values |
+
+Choose something else when you need a format zerial lacks, such as TOML, Protobuf or XML, a JSON Schema, or an API that is stable today.
+
+## Speed
+
+Each program reads the same 1.3 MB JSON file into 5,000 typed records and checks the same length and range constraints.
+
+| | Time per document | Throughput |
+| --- | --- | --- |
+| zerial (Zig) | 3.4 ms | 389 MB/s |
+| serde_json + validator (Rust) | 3.6 ms | 369 MB/s |
+| msgspec (Python) | 3.5 ms | 376 MB/s |
+| JSON.parse + Zod (Node) | 6.7 ms | 197 MB/s |
+| pydantic (Python) | 12.4 ms | 107 MB/s |
+| encoding/json + validator (Go) | 14.4 ms | 92 MB/s |
+
+Median over three seconds on one machine: Intel Core Ultra 7 165H, Linux, December 2026, with Zig 0.16.0, serde_json 1.0.157, validator 0.20.0, msgspec 0.23.0, pydantic 2.14.4, Python 3.13, Zod 4.6.7, Node 24.7 and Go 1.25.1 with validator 10.27.
+
+What this does and does not show:
+
+- It is one document shape on one laptop. The first three are too close together to rank.
+- The Python results create Python objects and the Node result creates JavaScript objects, which is what users of those languages get.
+- Go 1.25's default `encoding/json` was used. Faster third-party parsers exist for Go, Rust (`simd-json`) and Zig.
+- Binary formats, YAML and writing were not compared across languages.
+
+Run it yourself with `bench/compare/run.sh`. It needs Zig, Cargo, Go, Node and uv.
+
+Against Zig's own `std.json`, `zig build bench` measured 1.35 times its speed when reading and 1.03 times when writing.

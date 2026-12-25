@@ -1,0 +1,41 @@
+---
+title: YAML
+description: YAML 1.2 with the core schema.
+icon: list-tree
+---
+
+Block and flow collections, all scalar styles, comments, anchors and aliases are supported.
+
+```zig
+const Service = struct { image: []const u8, ports: []const u16, command: []const u8 };
+```
+
+```zig
+const service = try zerial.fromSlice(zerial.yaml, Service, gpa,
+    \\image: nginx
+    \\ports:
+    \\  - 80
+    \\  - 443
+    \\command: >-
+    \\  nginx
+    \\  -g 'daemon off;'
+, .{});
+defer service.deinit();
+try std.testing.expectEqualStrings("nginx -g 'daemon off;'", service.value.command);
+```
+
+## Types are strict
+
+In the core schema, `no`, `on` and `yes` are text. `1.10` is a number, so it is an error in a text field; write `"1.10"`.
+
+Zerial quotes text on output whenever YAML 1.2, or the older 1.1 rules, could read it as something else.
+
+## Not supported
+
+- Custom tags and `%TAG`. The standard tags, such as `!!str`, work.
+- Several documents in one input.
+- Null, lists or maps as keys.
+- Merge keys (`<<`), which are not part of YAML 1.2.
+- Aliases on the [zero-allocation path](/zero-allocation).
+
+The first two, and aliases, are reported as `UnsupportedFeature`.

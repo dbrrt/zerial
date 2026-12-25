@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - zig fmt --check build.zig src tests bench
+          - zig build test
+          - zig build test -Doptimize=ReleaseSafe
+          - zig build conformance -Dcorpora
+          - zig build fuzz -- 60
+          - python3 tools/check_docs.py
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - run: ${{ matrix.run }}

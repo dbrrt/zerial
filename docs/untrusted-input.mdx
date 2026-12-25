@@ -1,0 +1,37 @@
+---
+title: Untrusted input
+description: The limits that apply by default, and how to change them.
+icon: lock
+---
+
+Decoders check all input and return errors. These limits bound the resources one call can use:
+
+| Limit | Default | Bounds |
+| --- | --- | --- |
+| `max_depth` | 128 | Nested lists and records |
+| `max_input_bytes` | 64 MiB | The size of a document |
+| `max_alloc_bytes` | 256 MiB | Memory requested while reading |
+| `max_replay_bytes` | 64 MiB | Input read again for unions and error recovery, and the size of expanded YAML aliases |
+
+For a public endpoint, set them close to what you expect:
+
+```zig
+const options: zerial.ReadOptions = .{
+    .unknown_fields = .reject,
+    .limits = .{ .max_input_bytes = 16 << 10, .max_alloc_bytes = 64 << 10, .max_depth = 8 },
+};
+const ids = try zerial.fromSlice(zerial.json, []const u32, gpa, "[1,2]", options);
+defer ids.deinit();
+```
+
+A length declared in MessagePack or CBOR is compared with the input that is left before any memory is reserved.
+
+## Duplicate and unknown keys
+
+A duplicate key is an error by default, because two parsers that pick different values can be played against each other. Set `.duplicate_keys = .use_last` to accept them.
+
+Unknown fields are ignored by default. Repeated unknown fields are not detected.
+
+<Warning>
+  Evaluating a [Pkl](/formats/pkl) module runs code. Restrict the evaluator before you load a module you do not trust.
+</Warning>

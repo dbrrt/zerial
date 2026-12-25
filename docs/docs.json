@@ -1,0 +1,22 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Zerial",
+  "description": "Read, write and validate Zig types in JSON, MessagePack, CBOR, ZON, CSV, YAML and Pkl.",
+  "theme": "aspen",
+  "version": 2,
+  "colors": { "primary": "#B45309", "light": "#FBBF24" },
+  "icons": { "library": "lucide" },
+  "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg" },
+  "favicon": "/favicon.svg",
+  "seo": { "metatags": { "canonical": "https://dbrrt.github.io/zerial" } },
+  "navbar": { "links": [{ "type": "github", "href": "https://github.com/dbrrt/zerial" }] },
+  "footer": { "socials": { "github": "https://github.com/dbrrt/zerial" } },
+  "navigation": {
+    "groups": [
+      { "group": "Start", "pages": ["index", "quickstart", "comparison"] },
+      { "group": "Guides", "pages": ["schema", "unions", "validation", "zero-allocation", "untrusted-input"] },
+      { "group": "Formats", "pages": ["formats/overview", "formats/csv", "formats/yaml", "formats/pkl"] },
+      { "group": "Reference", "pages": ["api", "testing"] }
+    ]
+  }
+}

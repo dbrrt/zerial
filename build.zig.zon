@@ -1,0 +1,34 @@
+.{
+    .name = .zerial,
+    .fingerprint = 0xf47b98145d6f4720,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.16.0",
+    .paths = .{ "build.zig", "build.zig.zon", "src", "README.md", "LICENSE" },
+    .dependencies = .{
+        .pkl = .{
+            .url = "git+https://github.com/dbrrt/pkl-zig#d8f917ba26abbd57a0bdfdb837910dc8e1d2db2f",
+            .hash = "pkl-0.1.0-owNPl5wCAgAptQSGI5avYrbmmMkjAG2RJXG5CNoPLibN",
+            .lazy = true,
+        },
+        .json_test_suite = .{
+            .url = "https://github.com/nst/JSONTestSuite/archive/1ef36fa01286573e846ac449e8683f8833c5b26a.tar.gz",
+            .hash = "N-V-__8AACKCIQq5YBgot81O7KqoMbfczyMVV_SIjV4tIjXi",
+            .lazy = true,
+        },
+        .yaml_test_suite = .{
+            .url = "https://github.com/yaml/yaml-test-suite/archive/refs/tags/data-2022-01-17.tar.gz",
+            .hash = "N-V-__8AANRsAQDW5NhaTJne--X37O2KNP_maPss14w82QAh",
+            .lazy = true,
+        },
+        .cbor_test_vectors = .{
+            .url = "https://github.com/cbor/test-vectors/archive/aba89b653e484bc8573c22f3ff35641d79dfd8c1.tar.gz",
+            .hash = "N-V-__8AAIYsAAAAjH3mn4Ff39A3ByRtyRqRIHGkxhDeRJL4",
+            .lazy = true,
+        },
+        .msgpack_test_suite = .{
+            .url = "https://github.com/kawanet/msgpack-test-suite/archive/e04f6edeaae589c768d6b70fcce80aa786b7800e.tar.gz",
+            .hash = "N-V-__8AANN3AAC5Biz3MiPC0WxsJcMRc0_jM_YM5C2uO98x",
+            .lazy = true,
+        },
+    },
+}

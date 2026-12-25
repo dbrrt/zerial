@@ -1,0 +1,25 @@
+---
+title: How it is tested
+description: Conformance suites, fuzzing and known gaps.
+icon: flask-conical
+---
+
+| Suite | Passed | Excluded |
+| --- | --- | --- |
+| [JSONTestSuite](https://github.com/nst/JSONTestSuite) | 318 | 0 |
+| [yaml-test-suite](https://github.com/yaml/yaml-test-suite) | 342 | 60 |
+| [CBOR test vectors](https://github.com/cbor/test-vectors) | 81 | 1 |
+| [msgpack-test-suite](https://github.com/kawanet/msgpack-test-suite) | 233 | 0 |
+
+The YAML exclusions use [features zerial does not support](/formats/yaml#not-supported). The CBOR one is an encoding that RFC 8949 forbids. JSON inputs that the suite leaves to the parser count as passed when they do not crash.
+
+```bash
+zig build test
+zig build conformance -Dcorpora
+zig build fuzz -- 60
+```
+
+- **Every format** runs the same types and values, on the allocating, fixed and streaming paths.
+- **Every allocation** in a sample read is made to fail once, to prove that nothing leaks.
+- **Fuzzing** mutates valid documents, writes back what was accepted, and compares.
+- **Every Zig example** on this site is compiled and run by `tools/check_docs.py`.

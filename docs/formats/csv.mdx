@@ -1,0 +1,71 @@
+---
+title: CSV
+description: Lists of flat records, all at once or one by one.
+icon: table
+---
+
+A CSV document is a list of structs. Columns match fields by name, in any order.
+
+```zig
+const Order = struct { id: u32, item: []const u8, note: ?[]const u8 = null };
+```
+
+```zig
+const orders = try zerial.fromSlice(zerial.csv, []const Order, gpa,
+    \\item,id,note
+    \\"desk, oak",7,
+    \\lamp,8,""
+, .{});
+defer orders.deinit();
+try std.testing.expectEqualStrings("desk, oak", orders.value[0].item);
+```
+
+An empty cell is null in an optional field, and a quoted empty cell is empty text. Here the first note is null and the second is `""`.
+
+Fields must be booleans, numbers, text, enums, bytes, or optionals of these. Nested types are a compile error, except structs with `flatten`.
+
+## Options
+
+```zig
+const options: zerial.ReadOptions = .{ .csv = .{ .separator = ';', .header = false } };
+const orders = try zerial.fromSlice(zerial.csv, []const Order, gpa, "7;desk;\n", options);
+defer orders.deinit();
+```
+
+Without a header, columns follow the order of the fields.
+
+## Stream records
+
+`RecordReader` handles one record at a time in constant memory and never allocates:
+
+```zig
+var file: std.Io.Reader = .fixed("id,item\n1,desk\nx,lamp\n3,chair\n");
+var storage: [4096]u8 = undefined;
+var records: zerial.csv.RecordReader(Order) = .init(&file, &storage, .{});
+
+var good: usize = 0;
+while (true) {
+    const order = records.next() catch |err| switch (err) {
+        error.TypeMismatch, error.ValidationFailed => continue, // skip the bad record
+        else => return err,
+    } orelse break;
+    std.debug.assert(order.id > 0);
+    good += 1;
+}
+try std.testing.expectEqual(2, good);
+```
+
+Text in a record is valid until the next call. `storage` must hold the header and the longest record.
+
+`RecordWriter` is the counterpart:
+
+```zig
+var buffer: [256]u8 = undefined;
+var out: std.Io.Writer = .fixed(&buffer);
+var writer: zerial.csv.RecordWriter(Order) = .init(&out, .{});
+try writer.write(.{ .id = 1, .item = "desk" });
+```
+
+<Note>
+  Text is written as it is. If people open your files in a spreadsheet, guard against cells that start with `=`, `+`, `-` or `@` yourself.
+</Note>

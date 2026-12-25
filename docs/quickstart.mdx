@@ -1,0 +1,76 @@
+---
+title: Quickstart
+description: Add zerial to a Zig project, then read and write a type.
+icon: rocket
+---
+
+<Steps>
+  <Step title="Add the package">
+    ```bash
+    zig fetch --save git+https://github.com/dbrrt/zerial
+    ```
+  </Step>
+  <Step title="Import it in build.zig">
+    ```text
+    const zerial = b.dependency("zerial", .{ .target = target, .optimize = optimize });
+    exe.root_module.addImport("zerial", zerial.module("zerial"));
+    ```
+  </Step>
+  <Step title="Read and write a type">
+    ```zig
+    const std = @import("std");
+    const zerial = @import("zerial");
+
+    const Server = struct {
+        host: []const u8,
+        port: u16 = 8080,
+        tags: []const []const u8 = &.{},
+    };
+
+    pub fn main(init: std.process.Init) !void {
+        const gpa = init.gpa;
+
+        const server = try zerial.fromSlice(zerial.yaml, Server, gpa,
+            \\host: example.com
+            \\tags: [web, public]
+        , .{});
+        defer server.deinit();
+
+        var buffer: [1024]u8 = undefined;
+        var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buffer);
+        try zerial.write(zerial.json, server.value, &stdout.interface, .{ .pretty = true });
+        try stdout.interface.flush();
+    }
+    ```
+  </Step>
+</Steps>
+
+`fromSlice` returns an `Owned(Server)`: the value, and the memory behind it. One `deinit` releases everything.
+
+## Which fields are required
+
+A field without a default value is required, optionals included. Give it a default to make it optional in the input:
+
+```zig
+const Settings = struct {
+    name: []const u8, // required
+    note: ?[]const u8, // required, may be null
+    retries: u8 = 3, // may be missing
+    proxy: ?[]const u8 = null, // may be missing or null
+};
+```
+
+## Read from a stream
+
+Every function has a counterpart for `std.Io.Reader`:
+
+```zig
+var reader: std.Io.Reader = .fixed("[1, 2, 3]");
+const numbers = try zerial.fromReader(zerial.json, []const u32, gpa, &reader, .{});
+defer numbers.deinit();
+try std.testing.expectEqual(3, numbers.value.len);
+```
+
+<Note>
+  The whole document is read before it is decoded. To process a file larger than memory, use [CSV records](/formats/csv#stream-records).
+</Note>

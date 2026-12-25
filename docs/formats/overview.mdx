@@ -1,0 +1,34 @@
+---
+title: Formats
+sidebarTitle: Overview
+description: What each format supports.
+icon: file-code
+---
+
+| | Name | Specification | Raw bytes | NaN and infinity |
+| --- | --- | --- | --- | --- |
+| JSON | `zerial.json` | RFC 8259 | As text | No |
+| MessagePack | `zerial.msgpack` | Current specification | Yes | Yes |
+| CBOR | `zerial.cbor` | RFC 8949 | Yes | Yes |
+| ZON | `zerial.zon` | Zig 0.16 | As text | Yes |
+| [CSV](/formats/csv) | `zerial.csv` | RFC 4180 | As text | No |
+| [YAML](/formats/yaml) | `zerial.yaml` | 1.2, core schema | As text | Yes |
+| [Pkl](/formats/pkl) | `zerial-pkl` module | Through the `pkl` program | Read only | Read only |
+
+A value that a format cannot hold is `error.UnsupportedValue` when writing. Numbers that do not fit the target integer type are `error.OutOfRange`; they never wrap.
+
+## JSON
+
+Strict: no comments, no trailing commas, and no lone surrogate escapes. `.pretty = true` writes one field per line.
+
+## MessagePack
+
+Integers and lengths use the shortest form. Extension types, including timestamps, are skipped in unknown fields and rejected elsewhere.
+
+## CBOR
+
+Reads definite and indefinite lengths. Writes the shortest integer, length and float forms, in declaration order. Tags are skipped and their content is read; bignums up to 128 bits become integers.
+
+## ZON
+
+Reads what Zig 0.16 accepts, comments and multi-line strings included. Enum values and void variants are written as enum literals. Output can be read by `std.zon`.
