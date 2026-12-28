@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mintlify.com/docs.json",
+  "$schema": "https://dbrrt.github.io/openmint/docs.json",
   "name": "Zerial",
   "description": "Read, write and validate Zig types in JSON, MessagePack, CBOR, ZON, CSV, YAML and Pkl.",
   "theme": "aspen",
